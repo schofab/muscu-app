@@ -12,6 +12,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 /* ── Tokens ───────────────────────────────────── */
@@ -414,6 +415,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 
+<div id="loading-overlay" style="position:fixed;inset:0;background:#0B0D13;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+  <div style="font-size:32px">💪</div>
+  <div style="font-size:14px;color:#8891AB;font-family:'Inter',sans-serif">Chargement…</div>
+</div>
+
 <!-- ── Top bar ── -->
 <header id="topbar">
   <div class="logo">Muscu 2026</div>
@@ -655,36 +661,59 @@ const SEED_WEEK_38 = {
 /* ═══════════════════════════════════════════════
    STATE
 ═══════════════════════════════════════════════ */
+/* ── Supabase ────────────────────────────────── */
+const SB_URL = 'https://gwglkoupgdzfzzkwhxib.supabase.co';
+const SB_KEY = 'sb_publishable_7tn4pQGK-XMv-t73KLIriw_6wVEblYg';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
 const STORAGE_KEY = 'muscu2026_v2';
 
-function loadData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const data = JSON.parse(raw);
-      if (!data.exercises) data.exercises = JSON.parse(JSON.stringify(EXERCISES));
-      if (!data.unilateralExercises) data.unilateralExercises = [...UNILATERAL_EXERCISES];
-      return data;
-    }
-  } catch(e) {}
-  // Initial seed
+function defaultAppData() {
   const data = { weeks: {}, historicalTonnage: {...HISTORICAL_TONNAGE}, historicalWeight: {...HISTORICAL_WEIGHT}, exercises: JSON.parse(JSON.stringify(EXERCISES)), unilateralExercises: [...UNILATERAL_EXERCISES] };
   data.weeks['38'] = JSON.parse(JSON.stringify(SEED_WEEK_38));
   return data;
 }
 
-function saveData() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
+async function loadData() {
+  try {
+    const { data } = await sb.from('muscu_state').select('data').eq('id','default').single();
+    if (data?.data?.appData && Object.keys(data.data.appData).length > 0) {
+      const d = data.data.appData;
+      if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
+      if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+      return { appData: d, week: data.data.week ?? 38 };
+    }
+  } catch(e) {}
+  // Fallback localStorage
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
+      if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+      const w = parseInt(localStorage.getItem('muscu2026_week')) || 38;
+      return { appData: d, week: w };
+    }
+  } catch(e) {}
+  return { appData: defaultAppData(), week: 38 };
 }
 
-const WEEK_KEY = 'muscu2026_week';
-function saveWeek(w) { try { localStorage.setItem(WEEK_KEY, String(w)); } catch(e) {} }
-function loadWeek() { try { const v = parseInt(localStorage.getItem(WEEK_KEY)); return (v >= 1 && v <= 52) ? v : 38; } catch(e) { return 38; } }
+function saveData() {
+  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
+  });
+}
 
-let appData = loadData();
+function saveWeek(w) {
+  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
+    try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
+  });
+}
+
+let appData = defaultAppData();
 let state = {
   tab: 'dashboard',
-  week: loadWeek(),
+  week: 38,
   day: 'lundi',
   libGroup: 'Tous',
   addingToGroup: null,
@@ -1644,8 +1673,14 @@ document.addEventListener('keydown', e => {
 /* ═══════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════ */
-document.getElementById('week-label').textContent = 'Sem. ' + state.week;
-switchTab('dashboard');
+(async () => {
+  const loaded = await loadData();
+  appData = loaded.appData;
+  state.week = loaded.week;
+  document.getElementById('week-label').textContent = 'Sem. ' + state.week;
+  switchTab('dashboard');
+  document.getElementById('loading-overlay').style.display = 'none';
+})();
 
 // Register service worker
 if ('serviceWorker' in navigator) {
