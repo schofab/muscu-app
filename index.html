@@ -834,7 +834,17 @@ function getWeekData(w) {
 
 function getDayExercises(w, d) {
   const wd = getWeekData(w);
-  return (wd.days && wd.days[d]) || [];
+  let exs = (wd.days && wd.days[d]) || [];
+  // Auto-populate mercredi/samedi from iso template on first visit
+  if (exs.length === 0 && (d === 'mercredi' || d === 'samedi')) {
+    const template = SEED_WEEK_38.days[d] || [];
+    if (template.length) {
+      exs = template.map(ex => ({ ...ex, id: uid() }));
+      ensureWeek(w).days[d] = exs;
+      saveData();
+    }
+  }
+  return exs;
 }
 
 function getWeekTonnage(w) {
@@ -1760,8 +1770,9 @@ document.addEventListener('keydown', e => {
   document.getElementById('week-label').textContent = 'Sem. ' + state.week;
   switchTab('dashboard');
   const overlay = document.getElementById('loading-overlay');
+  overlay.style.pointerEvents = 'none';
   overlay.style.opacity = '0';
-  setTimeout(() => { overlay.style.display = 'none'; }, 300);
+  setTimeout(() => { overlay.style.display = 'none'; }, 400);
 })();
 
 // Register service worker
