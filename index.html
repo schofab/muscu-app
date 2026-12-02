@@ -1005,6 +1005,7 @@ function chartBaseOptions(c, yCallback) {
 }
 
 function renderTonnageChart() {
+  if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('chart-tonnage').getContext('2d');
   const c = getChartColors();
 
@@ -1039,6 +1040,7 @@ function renderTonnageChart() {
 }
 
 function renderWeightChart() {
+  if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('chart-weight').getContext('2d');
   const c = getChartColors();
 
@@ -1088,6 +1090,7 @@ function renderWeightChart() {
 }
 
 function renderDaysChart() {
+  if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('chart-days').getContext('2d');
   const c = getChartColors();
   const w = state.week;
@@ -1152,6 +1155,7 @@ function getExerciseProgression(name) {
 }
 
 function renderGroupChart() {
+  if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('chart-groups').getContext('2d');
   const c = getChartColors();
   const groups = getGroupTonnage(state.week);
@@ -1701,21 +1705,29 @@ function switchTab(tab) {
    EVENTS
 ═══════════════════════════════════════════════ */
 document.getElementById('week-prev').onclick = () => {
-  if (state.week > 1) { state.week--; saveWeek(state.week); onWeekChange(); }
+  if (state.week <= 1) return;
+  state.week--;
+  try { saveWeek(state.week); } catch(e) {}
+  try { onWeekChange(); } catch(e) { document.getElementById('week-label').textContent = 'Sem. ' + state.week; }
 };
 document.getElementById('week-next').onclick = () => {
-  if (state.week < 52) { state.week++; saveWeek(state.week); onWeekChange(); }
+  if (state.week >= 52) return;
+  state.week++;
+  try { saveWeek(state.week); } catch(e) {}
+  try { onWeekChange(); } catch(e) { document.getElementById('week-label').textContent = 'Sem. ' + state.week; }
 };
 
 function onWeekChange() {
   document.getElementById('week-label').textContent = 'Sem. ' + state.week;
-  if (state.tab === 'dashboard') renderDashboard();
-  else if (state.tab === 'log') renderLog();
+  try {
+    if (state.tab === 'dashboard') renderDashboard();
+    else if (state.tab === 'log') renderLog();
+  } catch(e) { console.error('onWeekChange render:', e); }
   if (state.chartTonnage) {
-    renderTonnageChart(); // update highlighted bar
+    try { renderTonnageChart(); } catch(e) {}
   }
   if (state.chartDays) {
-    renderDaysChart();
+    try { renderDaysChart(); } catch(e) {}
   }
 }
 
@@ -1802,7 +1814,7 @@ const _retryTimer = setTimeout(() => {
     if (overlay) {
       overlay.style.pointerEvents = 'none';
       overlay.style.opacity = '0';
-      setTimeout(() => { overlay.style.display = 'none'; }, 400);
+      overlay.style.display = 'none';
     }
   }
 })();
