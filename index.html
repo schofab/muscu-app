@@ -583,7 +583,7 @@ const EXERCISES = {
   'Épaules': ['Élévations latérales','Oiseau','Développé militaire','Élévations frontales','L-Fly','Oiseau poulie haute'],
   'Fessiers': ['Hip thrust','Soulevé de terre sumo','Fentes arrières','Fentes marchées','Fentes Bulgares buste penché'],
   'Ischio': ['Leg curl allongé','RDL','Leg curl assis','Soulevé de terre'],
-  'ISOMÉTRIE': ['L-Fly Externe','L-Fly Interne','Élévation latérale bas','Élévation latérale haut','Pullover','Développé couché','Curl biceps','Chaise','RDL','Mollets','Gainage Planche','Gainage Latéral','Cou','Triceps','Gainage Dos'],
+  'ISOMÉTRIE': ['L-Fly Externe','L-Fly Interne','Élévation latérale bas','Élévation latérale haut','Pullover','Développé couché','Curl biceps','Chaise','RDL','Mollets','Gainage Planche','Gainage Latéral','Cou','Triceps','Gainage Dos','Flexion genou sol','Abduction hanche','Adduction hanche','Rotation hanche','Bird-dog statique','Rotation externe épaule','Rotation interne épaule','Élévation plan omoplate','Flexion coude 90°','Extension coude','Flexion extension poignets','Mollet genou tendu','Mollet genou fléchi','Dorsiflexion cheville','Inversion éversion cheville','Rétraction cervicale','Flexion cervicale','Extension cervicale','Inclinaison latérale cervicale'],
   'Mollets': ['Mollets banc','Mollets presse à cuisse','Mollets assis haltères','Mollets debout haltère'],
   'Pectoraux': ['Développé incliné haltères','Écarté décliné haltères','Développé couché barre','Développé couché haltères','Développé incliné barre','Développé décliné barre','Développé décliné haltères','Écarté couché haltères','Écarté incliné haltères','Dips poulie haute','Écarté poulie haute'],
   'Quadriceps': ['Fentes Bulgares','Leg extension','Hack squat','Presse à cuisses','Squat','Goblet squat'],
@@ -594,7 +594,12 @@ const EXERCISES = {
 const UNILATERAL_EXERCISES = new Set([
   'Fentes Bulgares','Leg extension','Dips poulie haute',
   'Écarté poulie haute','Rowing bûcheron',
-  'Fentes Bulgares buste penché','Mollets debout haltère'
+  'Fentes Bulgares buste penché','Mollets debout haltère',
+  'Flexion genou sol','Abduction hanche','Rotation hanche',
+  'Rotation externe épaule','Rotation interne épaule','Élévation plan omoplate',
+  'Flexion coude 90°','Extension coude','Flexion extension poignets',
+  'Mollet genou tendu','Mollet genou fléchi','Dorsiflexion cheville',
+  'Inversion éversion cheville','Inclinaison latérale cervicale'
 ]);
 
 const HISTORICAL_TONNAGE = {
@@ -654,6 +659,50 @@ const SEED_WEEK_38 = {
       {id:'s_v9',group:'ISOMÉTRIE',exercise:'Cou',weight:10,sets:[null,null,null,null]},
       {id:'s_v10',group:'ISOMÉTRIE',exercise:'Mollets',weight:12,sets:[null,null,null,null]},
       {id:'s_v11',group:'Mollets',exercise:'Mollets debout haltère',weight:12,sets:[13,13,12,null],setsR:[13,13,12,null]}
+    ],
+    mercredi: [
+      {id:'s_mer1', group:'ISOMÉTRIE',exercise:'Chaise contre un mur',          weight:0,sets:[null,null,null,null]},
+      {id:'s_mer2', group:'ISOMÉTRIE',exercise:'Flexion genou sol',              weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer3', group:'ISOMÉTRIE',exercise:'Abduction hanche',               weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer4', group:'ISOMÉTRIE',exercise:'Adduction hanche',               weight:0,sets:[null,null,null,null]},
+      {id:'s_mer5', group:'ISOMÉTRIE',exercise:'Rotation hanche',                weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer6', group:'ISOMÉTRIE',exercise:'Bird-dog statique',              weight:0,sets:[null,null,null,null]},
+      {id:'s_mer7', group:'ISOMÉTRIE',exercise:'Rotation externe épaule',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer8', group:'ISOMÉTRIE',exercise:'Rotation interne épaule',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer9', group:'ISOMÉTRIE',exercise:'Élévation plan omoplate',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer10',group:'ISOMÉTRIE',exercise:'Flexion coude 90°',              weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer11',group:'ISOMÉTRIE',exercise:'Extension coude',                weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer12',group:'ISOMÉTRIE',exercise:'Flexion extension poignets',     weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer13',group:'ISOMÉTRIE',exercise:'Mollet genou tendu',             weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer14',group:'ISOMÉTRIE',exercise:'Mollet genou fléchi',            weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer15',group:'ISOMÉTRIE',exercise:'Dorsiflexion cheville',          weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer16',group:'ISOMÉTRIE',exercise:'Inversion éversion cheville',    weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_mer17',group:'ISOMÉTRIE',exercise:'Rétraction cervicale',           weight:0,sets:[null,null,null,null]},
+      {id:'s_mer18',group:'ISOMÉTRIE',exercise:'Flexion cervicale',              weight:0,sets:[null,null,null,null]},
+      {id:'s_mer19',group:'ISOMÉTRIE',exercise:'Extension cervicale',            weight:0,sets:[null,null,null,null]},
+      {id:'s_mer20',group:'ISOMÉTRIE',exercise:'Inclinaison latérale cervicale', weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]}
+    ],
+    samedi: [
+      {id:'s_sam1', group:'ISOMÉTRIE',exercise:'Chaise contre un mur',          weight:0,sets:[null,null,null,null]},
+      {id:'s_sam2', group:'ISOMÉTRIE',exercise:'Flexion genou sol',              weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam3', group:'ISOMÉTRIE',exercise:'Abduction hanche',               weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam4', group:'ISOMÉTRIE',exercise:'Adduction hanche',               weight:0,sets:[null,null,null,null]},
+      {id:'s_sam5', group:'ISOMÉTRIE',exercise:'Rotation hanche',                weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam6', group:'ISOMÉTRIE',exercise:'Bird-dog statique',              weight:0,sets:[null,null,null,null]},
+      {id:'s_sam7', group:'ISOMÉTRIE',exercise:'Rotation externe épaule',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam8', group:'ISOMÉTRIE',exercise:'Rotation interne épaule',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam9', group:'ISOMÉTRIE',exercise:'Élévation plan omoplate',        weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam10',group:'ISOMÉTRIE',exercise:'Flexion coude 90°',              weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam11',group:'ISOMÉTRIE',exercise:'Extension coude',                weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam12',group:'ISOMÉTRIE',exercise:'Flexion extension poignets',     weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam13',group:'ISOMÉTRIE',exercise:'Mollet genou tendu',             weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam14',group:'ISOMÉTRIE',exercise:'Mollet genou fléchi',            weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam15',group:'ISOMÉTRIE',exercise:'Dorsiflexion cheville',          weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam16',group:'ISOMÉTRIE',exercise:'Inversion éversion cheville',    weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]},
+      {id:'s_sam17',group:'ISOMÉTRIE',exercise:'Rétraction cervicale',           weight:0,sets:[null,null,null,null]},
+      {id:'s_sam18',group:'ISOMÉTRIE',exercise:'Flexion cervicale',              weight:0,sets:[null,null,null,null]},
+      {id:'s_sam19',group:'ISOMÉTRIE',exercise:'Extension cervicale',            weight:0,sets:[null,null,null,null]},
+      {id:'s_sam20',group:'ISOMÉTRIE',exercise:'Inclinaison latérale cervicale', weight:0,sets:[null,null,null,null],setsR:[null,null,null,null]}
     ]
   }
 };
@@ -674,6 +723,16 @@ function defaultAppData() {
   return data;
 }
 
+function migrateExercises(d) {
+  for (const [group, exs] of Object.entries(EXERCISES)) {
+    if (!d.exercises[group]) { d.exercises[group] = [...exs]; }
+    else { for (const ex of exs) { if (!d.exercises[group].includes(ex)) d.exercises[group].push(ex); } }
+  }
+  for (const ex of UNILATERAL_EXERCISES) {
+    if (!d.unilateralExercises.includes(ex)) d.unilateralExercises.push(ex);
+  }
+}
+
 async function loadData() {
   try {
     const { data } = await sb.from('muscu_state').select('data').eq('id','default').single();
@@ -681,6 +740,7 @@ async function loadData() {
       const d = data.data.appData;
       if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
       if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+      migrateExercises(d);
       return { appData: d, week: data.data.week ?? 38 };
     }
   } catch(e) {}
@@ -691,6 +751,7 @@ async function loadData() {
       const d = JSON.parse(raw);
       if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
       if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+      migrateExercises(d);
       const w = parseInt(localStorage.getItem('muscu2026_week')) || 38;
       return { appData: d, week: w };
     }
