@@ -1,5 +1,5 @@
-const CACHE = 'muscu-v2';
-const ASSETS = ['/', '/index.html', '/manifest.json'];
+const CACHE = 'muscu-v3';
+const ASSETS = ['/', '/index.html', '/manifest.json', '/logo.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(

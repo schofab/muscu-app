@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Layout: full-height flex column — sticky header + bottom nav, scrollable main per tab -->
 <title>Muscu 2026</title>
-<meta name="theme-color" content="#0B0D13">
+<meta name="theme-color" content="#2DE8A8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Muscu 2026">
@@ -416,18 +416,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <body>
 
 <style>
-@keyframes sb-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
-#loading-overlay{transition:opacity .3s}
+@keyframes sb-pulse{0%,100%{transform:scale(1)}50%{transform:scale(.93)}}
+#loading-overlay{transition:opacity .35s}
 </style>
-<div id="loading-overlay" style="position:fixed;inset:0;background:#0B0D13;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px">
-  <svg width="64" height="28" viewBox="0 0 64 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation:sb-pulse 1.5s ease-in-out infinite">
-    <rect x="22" y="10" width="20" height="8" rx="2" fill="#E5402B"/>
-    <rect x="0" y="4" width="10" height="20" rx="3" fill="#E5402B"/>
-    <rect x="10" y="8" width="12" height="12" rx="2" fill="#E5402B"/>
-    <rect x="42" y="8" width="12" height="12" rx="2" fill="#E5402B"/>
-    <rect x="54" y="4" width="10" height="20" rx="3" fill="#E5402B"/>
-  </svg>
-  <div style="font-family:'Inter',system-ui,sans-serif;font-size:20px;font-weight:700;color:#E8EBF5;letter-spacing:.05em">MUSCU 2026</div>
+<div id="loading-overlay" style="position:fixed;inset:0;background:#2DE8A8;z-index:999;display:flex;align-items:center;justify-content:center">
+  <img src="/logo.webp" alt="Muscu 2026" style="width:72%;max-width:340px;animation:sb-pulse 1.6s ease-in-out infinite">
 </div>
 
 <!-- ── Top bar ── -->
