@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async id="supabase-script"></script>
 
 <style>
 /* ── Tokens ───────────────────────────────────── */
@@ -415,9 +415,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 
-<div id="loading-overlay" style="position:fixed;inset:0;background:#0B0D13;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
-  <div style="font-size:32px">💪</div>
-  <div style="font-size:14px;color:#8891AB;font-family:'Inter',sans-serif">Chargement…</div>
+<style>
+@keyframes sb-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
+#loading-overlay{transition:opacity .3s}
+</style>
+<div id="loading-overlay" style="position:fixed;inset:0;background:#0B0D13;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px">
+  <svg width="64" height="28" viewBox="0 0 64 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation:sb-pulse 1.5s ease-in-out infinite">
+    <rect x="22" y="10" width="20" height="8" rx="2" fill="#E5402B"/>
+    <rect x="0" y="4" width="10" height="20" rx="3" fill="#E5402B"/>
+    <rect x="10" y="8" width="12" height="12" rx="2" fill="#E5402B"/>
+    <rect x="42" y="8" width="12" height="12" rx="2" fill="#E5402B"/>
+    <rect x="54" y="4" width="10" height="20" rx="3" fill="#E5402B"/>
+  </svg>
+  <div style="font-family:'Inter',system-ui,sans-serif;font-size:20px;font-weight:700;color:#E8EBF5;letter-spacing:.05em">MUSCU 2026</div>
 </div>
 
 <!-- ── Top bar ── -->
@@ -713,7 +723,11 @@ const SEED_WEEK_38 = {
 /* ── Supabase ────────────────────────────────── */
 const SB_URL = 'https://gwglkoupgdzfzzkwhxib.supabase.co';
 const SB_KEY = 'sb_publishable_7tn4pQGK-XMv-t73KLIriw_6wVEblYg';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+let sb = null;
+function getSb() {
+  if (!sb && typeof supabase !== 'undefined') sb = supabase.createClient(SB_URL, SB_KEY);
+  return sb;
+}
 
 const STORAGE_KEY = 'muscu2026_v2';
 
@@ -735,7 +749,8 @@ function migrateExercises(d) {
 
 async function loadData() {
   try {
-    const { data } = await sb.from('muscu_state').select('data').eq('id','default').single();
+    const client = getSb(); if (!client) throw new Error('no sb');
+    const { data } = await client.from('muscu_state').select('data').eq('id','default').single();
     if (data?.data?.appData && Object.keys(data.data.appData).length > 0) {
       const d = data.data.appData;
       if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
@@ -760,15 +775,19 @@ async function loadData() {
 }
 
 function saveData() {
-  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
+  const client = getSb();
+  if (client) client.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
   });
+  else try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
 }
 
 function saveWeek(w) {
-  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
+  const client = getSb();
+  if (client) client.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
     try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
   });
+  else try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
 }
 
 let appData = defaultAppData();
@@ -1735,12 +1754,21 @@ document.addEventListener('keydown', e => {
    INIT
 ═══════════════════════════════════════════════ */
 (async () => {
+  // Wait for Supabase to load (async script) — 5s max then fallback to localStorage
+  if (typeof supabase === 'undefined') {
+    await new Promise(resolve => {
+      const t = setTimeout(resolve, 5000);
+      document.getElementById('supabase-script').addEventListener('load', () => { clearTimeout(t); resolve(); }, {once:true});
+    });
+  }
   const loaded = await loadData();
   appData = loaded.appData;
   state.week = loaded.week;
   document.getElementById('week-label').textContent = 'Sem. ' + state.week;
   switchTab('dashboard');
-  document.getElementById('loading-overlay').style.display = 'none';
+  const overlay = document.getElementById('loading-overlay');
+  overlay.style.opacity = '0';
+  setTimeout(() => { overlay.style.display = 'none'; }, 300);
 })();
 
 // Register service worker
