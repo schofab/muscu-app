@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <img src="/logo.webp" alt="Muscu 2026" style="width:36%;max-width:170px;animation:sb-pulse 1.6s ease-in-out infinite">
   <button id="loading-retry" onclick="window.location.reload()" style="display:none;background:#0B0D13;color:#fff;border:none;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:600;cursor:pointer">Réessayer</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" id="sb-script"></script>
 
 <!-- ── Top bar ── -->
 <header id="topbar">
@@ -572,7 +572,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" id="chart-script"></script>
 <script>
 'use strict';
 
@@ -717,7 +717,11 @@ const SEED_WEEK_38 = {
 /* ── Supabase ────────────────────────────────── */
 const SB_URL = 'https://gwglkoupgdzfzzkwhxib.supabase.co';
 const SB_KEY = 'sb_publishable_7tn4pQGK-XMv-t73KLIriw_6wVEblYg';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+let _sb = null;
+function getSb() {
+  if (!_sb && typeof supabase !== 'undefined') _sb = supabase.createClient(SB_URL, SB_KEY);
+  return _sb;
+}
 
 const STORAGE_KEY = 'muscu2026_v2';
 
@@ -738,18 +742,32 @@ function migrateExercises(d) {
 }
 
 async function loadData() {
-  try {
-    const sbQuery = sb.from('muscu_state').select('data').eq('id','default').single();
-    const sbTimeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
-    const { data } = await Promise.race([sbQuery, sbTimeout]);
-    if (data?.data?.appData && Object.keys(data.data.appData).length > 0) {
-      const d = data.data.appData;
-      if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
-      if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
-      migrateExercises(d);
-      return { appData: d, week: data.data.week ?? 38 };
-    }
-  } catch(e) {}
+  // Wait up to 4s for Supabase async script to load
+  if (typeof supabase === 'undefined') {
+    await new Promise(resolve => {
+      const t = setTimeout(resolve, 4000);
+      const script = document.getElementById('sb-script');
+      if (script) {
+        script.addEventListener('load', () => { clearTimeout(t); resolve(); }, { once: true });
+        script.addEventListener('error', () => { clearTimeout(t); resolve(); }, { once: true });
+      }
+    });
+  }
+  const sb = getSb();
+  if (sb) {
+    try {
+      const sbQuery = sb.from('muscu_state').select('data').eq('id','default').single();
+      const sbTimeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
+      const { data } = await Promise.race([sbQuery, sbTimeout]);
+      if (data?.data?.appData && Object.keys(data.data.appData).length > 0) {
+        const d = data.data.appData;
+        if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
+        if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+        migrateExercises(d);
+        return { appData: d, week: data.data.week ?? 38 };
+      }
+    } catch(e) {}
+  }
   // Fallback localStorage
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -766,15 +784,25 @@ async function loadData() {
 }
 
 function saveData() {
-  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
+  const sb = getSb();
+  if (sb) {
+    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
+    });
+  } else {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
-  });
+  }
 }
 
 function saveWeek(w) {
-  sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
+  const sb = getSb();
+  if (sb) {
+    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
+      try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
+    });
+  } else {
     try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
-  });
+  }
 }
 
 let appData = defaultAppData();
@@ -1173,6 +1201,10 @@ const EXERCISE_PALETTE = [
 ];
 
 function renderExerciseMultiChart() {
+  if (typeof Chart === 'undefined') {
+    document.getElementById('chart-script')?.addEventListener('load', () => { if (state.tab === 'dashboard') renderDashboard(); }, { once: true });
+    return;
+  }
   const allExercises = Object.entries(appData.exercises)
     .filter(([g]) => g !== 'ISOMÉTRIE')
     .flatMap(([,exs]) => (exs||[]).filter(Boolean));
@@ -1756,16 +1788,23 @@ const _retryTimer = setTimeout(() => {
 }, 8000);
 
 (async () => {
-  const loaded = await loadData();
-  appData = loaded.appData;
-  state.week = loaded.week;
-  clearTimeout(_retryTimer);
-  document.getElementById('week-label').textContent = 'Sem. ' + state.week;
-  switchTab('dashboard');
-  const overlay = document.getElementById('loading-overlay');
-  overlay.style.pointerEvents = 'none';
-  overlay.style.opacity = '0';
-  setTimeout(() => { overlay.style.display = 'none'; }, 400);
+  try {
+    const loaded = await loadData();
+    appData = loaded.appData;
+    state.week = loaded.week;
+    clearTimeout(_retryTimer);
+    document.getElementById('week-label').textContent = 'Sem. ' + state.week;
+    switchTab('dashboard');
+  } catch(e) {
+    console.error('Init error:', e);
+  } finally {
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) {
+      overlay.style.pointerEvents = 'none';
+      overlay.style.opacity = '0';
+      setTimeout(() => { overlay.style.display = 'none'; }, 400);
+    }
+  }
 })();
 
 // Register service worker
