@@ -1,4 +1,4 @@
-const CACHE = 'muscu-v3';
+const CACHE = 'muscu-v4';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/logo.webp'];
 
 self.addEventListener('install', e => {
