@@ -1,4 +1,4 @@
-const CACHE = 'muscu-v9';
+const CACHE = 'muscu-v10';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/logo.webp'];
 const CDN_CACHE = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',

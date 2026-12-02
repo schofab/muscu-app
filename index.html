@@ -1654,19 +1654,19 @@ function saveExercise() {
     if (idx >= 0) wd.days[state.day][idx] = entry;
   }
 
-  saveData();
+  try { saveData(); } catch(e) { console.error('saveData error:', e); }
   closeModal();
-  renderLog();
-  if (state.tab === 'dashboard') renderDashboard();
+  try { renderLog(); } catch(e) {}
+  if (state.tab === 'dashboard') try { renderDashboard(); } catch(e) {}
 }
 
 function deleteExercise(id) {
   const wd = getWeekData(state.week);
   if (!wd.days || !wd.days[state.day]) return;
   wd.days[state.day] = wd.days[state.day].filter(e => e.id !== id);
-  saveData();
-  renderLog();
-  if (state.tab === 'dashboard') renderDashboard();
+  try { saveData(); } catch(e) {}
+  try { renderLog(); } catch(e) {}
+  if (state.tab === 'dashboard') try { renderDashboard(); } catch(e) {}
 }
 
 function updateTonnagePreview() {
