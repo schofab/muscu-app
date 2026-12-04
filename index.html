@@ -149,11 +149,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ── Log tab layout (day-tabs fixed header, log-content scrolls) ── */
 #tab-log{
-  display:grid !important;
+  display:grid;
   grid-template-rows:auto 1fr;
-  overflow:hidden !important;
-  padding:0 !important;
-  gap:0 !important;
+  overflow:hidden;
+  padding:0;
+  gap:0;
 }
 #day-tabs{
   display:flex;gap:6px;overflow-x:auto;
@@ -926,10 +926,19 @@ function weekHasExercises(w) {
   return wd && wd.days && Object.values(wd.days).some(d => d && d.length > 0);
 }
 
+// Only days the user manually entered or copied from a previous week count as "real".
+// mercredi and samedi are auto-populated from SEED for every week, so they don't count.
+function weekHasRealExercises(w) {
+  const wd = appData.weeks[String(w)];
+  if (!wd || !wd.days) return false;
+  return DAYS.filter(d => d !== 'mercredi' && d !== 'samedi')
+    .some(d => wd.days[d] && wd.days[d].length > 0);
+}
+
 // Auto-populate a blank week from the most recent previous week with data.
 // Returns the week number it copied from, or null.
 function copyFromPreviousWeekIfBlank(w) {
-  if (weekHasExercises(w)) return null;
+  if (weekHasRealExercises(w)) return null;
   for (let prev = w - 1; prev >= 1; prev--) {
     if (weekHasExercises(prev)) {
       const pwd = appData.weeks[String(prev)];
@@ -1919,6 +1928,7 @@ const _retryTimer = setTimeout(() => {
     const loaded = await loadData();
     appData = loaded.appData;
     state.week = getCurrentISOWeek();
+    copyFromPreviousWeekIfBlank(state.week);
     clearTimeout(_retryTimer);
     updateWeekLabel();
     switchTab('dashboard');
