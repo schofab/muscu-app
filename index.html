@@ -151,7 +151,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #day-tabs{
   display:flex;gap:6px;overflow-x:auto;
   flex-shrink:0;
-  padding-bottom:4px;scrollbar-width:none;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));
+  margin:-16px calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  scrollbar-width:none;
+  position:sticky;top:0;z-index:10;background:var(--bg);
+  border-bottom:1px solid var(--bd);
 }
 #day-tabs::-webkit-scrollbar{display:none}
 .day-tab{
@@ -207,6 +211,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 }
 .ex-card .btn-icon:hover{background:var(--s3);color:var(--tx)}
 .ex-card .btn-icon.del:hover{background:#3D1515;color:var(--dn)}
+.ex-card .btn-icon.mv{font-size:11px}
 
 /* ── Add exercise button ──────────────────────── */
 #add-ex-btn{
@@ -268,6 +273,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 }
 .lib-exercise:hover .lib-del-btn{opacity:1}
 .lib-del-btn:hover{background:#3D1515;color:var(--dn);opacity:1}
+.lib-edit-btn{
+  width:22px;height:22px;border-radius:5px;flex-shrink:0;
+  background:transparent;color:var(--tx2);font-size:12px;
+  opacity:0;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.lib-exercise:hover .lib-edit-btn{opacity:1}
+.lib-edit-btn:hover{background:var(--s3);color:var(--tx);opacity:1}
+.lib-edit-row{display:flex;gap:6px;align-items:center;width:100%}
+.lib-edit-row input{flex:1;min-width:0}
 .lib-add-row{
   display:flex;gap:6px;align-items:center;
   padding:6px 0 8px;
@@ -823,6 +838,7 @@ let state = {
   chartGroup: null,
   chartExercise: null,
   isolatedExercise: null,
+  editingLibEx: null,
 };
 
 /* ═══════════════════════════════════════════════
@@ -1333,7 +1349,7 @@ function renderExerciseList() {
     </div>`;
   } else {
     html += '<div class="exercises-list">';
-    exercises.forEach(ex => {
+    exercises.forEach((ex, idx) => {
       const t = calcTonnage(ex.weight, ex.sets, ex.weightHsr, ex.setsR);
       const setsHtml = ex.setsR
         ? ex.sets.map((r, i) => {
@@ -1350,6 +1366,8 @@ function renderExerciseList() {
               : ''
           ).join('');
 
+      const isFirst = idx === 0;
+      const isLast = idx === exercises.length - 1;
       html += `<div class="ex-card" data-id="${ex.id}" onclick="openEditModal('${ex.id}')" role="button" tabindex="0">
         <div class="chip chip-${ex.group}">${ex.group}</div>
         <div class="ex-info">
@@ -1362,6 +1380,8 @@ function renderExerciseList() {
           ${t > 0 ? `<div class="tonnage">${fmt(t)} kg tonnage</div>` : ''}
         </div>
         <div class="ex-actions">
+          <button class="btn-icon mv" onclick="event.stopPropagation();moveExercise('${ex.id}',-1)" title="Monter" ${isFirst ? 'disabled style="opacity:.25"' : ''}>▲</button>
+          <button class="btn-icon mv" onclick="event.stopPropagation();moveExercise('${ex.id}',1)" title="Descendre" ${isLast ? 'disabled style="opacity:.25"' : ''}>▼</button>
           <button class="btn-icon del" onclick="event.stopPropagation();deleteExercise('${ex.id}')" title="Supprimer">✕</button>
         </div>
       </div>`;
@@ -1409,16 +1429,30 @@ function renderLibrary() {
         <span>${group}</span>
         <button class="lib-add-btn" onclick="startAddingExercise('${group}')" title="Ajouter un exercice">＋</button>
       </div>
-      ${exList.map(ex => `
+      ${exList.map(ex => {
+        const exEsc = ex.replace(/'/g,"\\'");
+        const isEditing = state.editingLibEx && state.editingLibEx.group === group && state.editingLibEx.name === ex;
+        if (isEditing) {
+          return `
+        <div class="lib-exercise" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div class="lib-edit-row">
+            <input id="lib-edit-name-input" type="text" value="${ex.replace(/"/g,'&quot;')}" autocomplete="off" style="flex:1">
+            <button class="lib-confirm-btn" onclick="confirmEditLibExercise('${group}','${exEsc}')">✓</button>
+            <button class="lib-cancel-btn" onclick="cancelEditLibExercise()">✕</button>
+          </div>
+        </div>`;
+        }
+        return `
         <div class="lib-exercise">
           <span class="le-name">${ex}</span>
           <div style="display:flex;align-items:center;gap:8px">
             ${isUnilateral(ex) ? '<span class="uni-tag">UNILAT</span>' : ''}
             <span class="le-recs">${group === 'ISOMÉTRIE' ? 'isométrie' : '3-4 × 10-20'}</span>
-            <button class="lib-del-btn" onclick="deleteLibExercise('${group}','${ex.replace(/'/g,"\\'")}')">✕</button>
+            <button class="lib-edit-btn" onclick="startEditLibExercise('${group}','${exEsc}')" title="Renommer">✎</button>
+            <button class="lib-del-btn" onclick="deleteLibExercise('${group}','${exEsc}')">✕</button>
           </div>
-        </div>
-      `).join('')}
+        </div>`;
+      }).join('')}
       ${isAdding ? `
         <div class="lib-add-row" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="display:flex;gap:8px;align-items:center">
@@ -1669,6 +1703,61 @@ function deleteExercise(id) {
   if (state.tab === 'dashboard') try { renderDashboard(); } catch(e) {}
 }
 
+function moveExercise(id, dir) {
+  const wd = getWeekData(state.week);
+  if (!wd.days || !wd.days[state.day]) return;
+  const arr = wd.days[state.day];
+  const idx = arr.findIndex(e => e.id === id);
+  if (idx === -1) return;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[newIdx];
+  arr[newIdx] = tmp;
+  try { saveData(); } catch(e) {}
+  try { renderLog(); } catch(e) {}
+}
+
+function startEditLibExercise(group, name) {
+  state.editingLibEx = { group, name };
+  renderLibrary();
+  setTimeout(() => {
+    const inp = document.getElementById('lib-edit-name-input');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 50);
+}
+
+function cancelEditLibExercise() {
+  state.editingLibEx = null;
+  renderLibrary();
+}
+
+function confirmEditLibExercise(group, oldName) {
+  const inp = document.getElementById('lib-edit-name-input');
+  if (!inp) return;
+  const newName = inp.value.trim();
+  if (!newName || newName === oldName) { cancelEditLibExercise(); return; }
+  const list = appData.exercises[group];
+  if (!list) return;
+  const idx = list.indexOf(oldName);
+  if (idx === -1) return;
+  list[idx] = newName;
+  // update unilateral list if needed
+  const uniIdx = appData.unilateralExercises.indexOf(oldName);
+  if (uniIdx !== -1) appData.unilateralExercises[uniIdx] = newName;
+  // update exercise name in all week data
+  for (const wk of Object.values(appData.weeks)) {
+    for (const day of Object.values(wk.days || {})) {
+      for (const ex of day) {
+        if (ex.exercise === oldName) ex.exercise = newName;
+      }
+    }
+  }
+  state.editingLibEx = null;
+  try { saveData(); } catch(e) {}
+  renderLibrary();
+}
+
 function updateTonnagePreview() {
   const weight = parseFloat(document.getElementById('ex-weight').value) || 0;
   const hsrRaw = parseFloat(document.getElementById('ex-weight-hsr').value);
@@ -1708,17 +1797,33 @@ document.getElementById('week-prev').onclick = () => {
   if (state.week <= 1) return;
   state.week--;
   try { saveWeek(state.week); } catch(e) {}
-  try { onWeekChange(); } catch(e) { document.getElementById('week-label').textContent = 'Sem. ' + state.week; }
+  try { onWeekChange(); } catch(e) { updateWeekLabel(); }
 };
 document.getElementById('week-next').onclick = () => {
   if (state.week >= 52) return;
   state.week++;
   try { saveWeek(state.week); } catch(e) {}
-  try { onWeekChange(); } catch(e) { document.getElementById('week-label').textContent = 'Sem. ' + state.week; }
+  try { onWeekChange(); } catch(e) { updateWeekLabel(); }
 };
 
+function getCurrentISOWeek() {
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+}
+
+function updateWeekLabel() {
+  const lbl = document.getElementById('week-label');
+  if (!lbl) return;
+  lbl.textContent = 'Sem. ' + state.week;
+  const cur = getCurrentISOWeek();
+  lbl.style.color = state.week === cur ? 'var(--ac)' : '';
+}
+
 function onWeekChange() {
-  document.getElementById('week-label').textContent = 'Sem. ' + state.week;
+  updateWeekLabel();
   try {
     if (state.tab === 'dashboard') renderDashboard();
     else if (state.tab === 'log') renderLog();
@@ -1805,7 +1910,7 @@ const _retryTimer = setTimeout(() => {
     appData = loaded.appData;
     state.week = loaded.week;
     clearTimeout(_retryTimer);
-    document.getElementById('week-label').textContent = 'Sem. ' + state.week;
+    updateWeekLabel();
     switchTab('dashboard');
   } catch(e) {
     console.error('Init error:', e);
