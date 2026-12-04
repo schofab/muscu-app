@@ -147,17 +147,26 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .weight-row input{max-width:80px;text-align:center;font-weight:600}
 .weight-row .unit{font-size:13px;color:var(--tx2);white-space:nowrap}
 
-/* ── Day tabs ────────────────────────────────── */
+/* ── Log tab layout (day-tabs fixed, log-content scrolls) ── */
+#tab-log{
+  padding:0 !important;
+  gap:0 !important;
+  overflow:hidden !important;
+}
 #day-tabs{
   display:flex;gap:6px;overflow-x:auto;
   flex-shrink:0;
   padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));
-  margin:-16px calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));
   scrollbar-width:none;
-  position:sticky;top:0;z-index:10;background:var(--bg);
+  background:var(--bg);
   border-bottom:1px solid var(--bd);
 }
 #day-tabs::-webkit-scrollbar{display:none}
+#log-content{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:16px;
+}
 .day-tab{
   flex-shrink:0;
   min-width:46px;height:46px;min-height:46px;box-sizing:border-box;
@@ -268,19 +277,17 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .lib-del-btn{
   width:22px;height:22px;border-radius:5px;flex-shrink:0;
   background:transparent;color:var(--tx2);font-size:11px;
-  opacity:0;transition:all .15s;
+  opacity:.5;transition:all .15s;
   display:flex;align-items:center;justify-content:center;
 }
-.lib-exercise:hover .lib-del-btn{opacity:1}
-.lib-del-btn:hover{background:#3D1515;color:var(--dn);opacity:1}
+.lib-del-btn:hover,.lib-del-btn:active{background:#3D1515;color:var(--dn);opacity:1}
 .lib-edit-btn{
   width:22px;height:22px;border-radius:5px;flex-shrink:0;
   background:transparent;color:var(--tx2);font-size:12px;
-  opacity:0;transition:all .15s;
+  opacity:.5;transition:all .15s;
   display:flex;align-items:center;justify-content:center;
 }
-.lib-exercise:hover .lib-edit-btn{opacity:1}
-.lib-edit-btn:hover{background:var(--s3);color:var(--tx);opacity:1}
+.lib-edit-btn:hover,.lib-edit-btn:active{background:var(--s3);color:var(--tx);opacity:1}
 .lib-edit-row{display:flex;gap:6px;align-items:center;width:100%}
 .lib-edit-row input{flex:1;min-width:0}
 .lib-add-row{
