@@ -777,6 +777,18 @@ async function loadData() {
       }
     });
   }
+
+  // Read localStorage first (synchronous, always up-to-date)
+  let lsData = null, lsWeek = 38, lsTs = 0;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      lsData = JSON.parse(raw);
+      lsWeek = parseInt(localStorage.getItem('muscu2026_week')) || 38;
+      lsTs = parseInt(localStorage.getItem('muscu2026_savedAt')) || 0;
+    }
+  } catch(e) {}
+
   const sb = getSb();
   if (sb) {
     try {
@@ -784,6 +796,17 @@ async function loadData() {
       const sbTimeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
       const { data } = await Promise.race([sbQuery, sbTimeout]);
       if (data?.data?.appData && Object.keys(data.data.appData).length > 0) {
+        const sbTs = data.data._savedAt || 0;
+        // Use localStorage if it's strictly newer (local changes not yet synced to Supabase)
+        if (lsData && lsTs > sbTs) {
+          const d = lsData;
+          if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
+          if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+          migrateExercises(d);
+          // Re-sync local data to Supabase in the background
+          sb.from('muscu_state').upsert({ id: 'default', data: { appData: d, week: lsWeek, _savedAt: lsTs } }).catch(() => {});
+          return { appData: d, week: lsWeek };
+        }
         const d = data.data.appData;
         if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
         if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
@@ -793,39 +816,40 @@ async function loadData() {
     } catch(e) {}
   }
   // Fallback localStorage
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
-      if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
-      migrateExercises(d);
-      const w = parseInt(localStorage.getItem('muscu2026_week')) || 38;
-      return { appData: d, week: w };
-    }
-  } catch(e) {}
+  if (lsData) {
+    const d = lsData;
+    if (!d.exercises) d.exercises = JSON.parse(JSON.stringify(EXERCISES));
+    if (!d.unilateralExercises) d.unilateralExercises = [...UNILATERAL_EXERCISES];
+    migrateExercises(d);
+    return { appData: d, week: lsWeek };
+  }
   return { appData: defaultAppData(), week: 38 };
 }
 
 function saveData() {
+  const ts = Date.now();
+  // Always write to localStorage synchronously first (survives app kill)
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    localStorage.setItem('muscu2026_week', String(state.week));
+    localStorage.setItem('muscu2026_savedAt', String(ts));
+  } catch(e) {}
+  // Async Supabase sync
   const sb = getSb();
   if (sb) {
-    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week } }).catch(() => {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
-    });
-  } else {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e) {}
+    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: state.week, _savedAt: ts } }).catch(() => {});
   }
 }
 
 function saveWeek(w) {
+  const ts = Date.now();
+  try {
+    localStorage.setItem('muscu2026_week', String(w));
+    localStorage.setItem('muscu2026_savedAt', String(ts));
+  } catch(e) {}
   const sb = getSb();
   if (sb) {
-    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w } }).catch(() => {
-      try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
-    });
-  } else {
-    try { localStorage.setItem('muscu2026_week', String(w)); } catch(e) {}
+    sb.from('muscu_state').upsert({ id: 'default', data: { appData, week: w, _savedAt: ts } }).catch(() => {});
   }
 }
 
