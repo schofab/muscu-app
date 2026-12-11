@@ -156,8 +156,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   gap:0;
 }
 #day-tabs{
-  display:flex;gap:6px;overflow-x:auto;
-  padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));
+  display:flex;gap:6px;overflow-x:auto;overflow-y:visible;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
   scrollbar-width:none;
   background:var(--bg);
   border-bottom:1px solid var(--bd);
@@ -171,8 +171,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 }
 .day-tab{
   flex-shrink:0;
-  min-width:46px;height:46px;min-height:46px;box-sizing:border-box;
-  border-radius:10px;
+  min-width:40px;height:36px;min-height:36px;box-sizing:border-box;
+  border-radius:8px;
   background:var(--s1);border:1px solid var(--bd);
   font-size:14px;font-weight:600;color:var(--tx2);
   display:flex;align-items:center;justify-content:center;
@@ -1849,6 +1849,11 @@ document.getElementById('week-next').onclick = () => {
   try { onWeekChange(); } catch(e) { updateWeekLabel(); }
 };
 
+function getCurrentDay() {
+  const map = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  return map[new Date().getDay()];
+}
+
 function getCurrentISOWeek() {
   const d = new Date();
   d.setHours(0,0,0,0);
@@ -1952,6 +1957,7 @@ const _retryTimer = setTimeout(() => {
     const loaded = await loadData();
     appData = loaded.appData;
     state.week = getCurrentISOWeek();
+    state.day = getCurrentDay();
     copyFromPreviousWeekIfBlank(state.week);
     clearTimeout(_retryTimer);
     updateWeekLabel();
